@@ -18,12 +18,35 @@ from typing import Callable
 import pandas as pd
 import requests
 
-from data_provider.baostock_fetcher import (
-    BAOSTOCK_SESSION_LOCK,
-    acquire_baostock_session_lock,
-    baostock_socket_io_guard,
-    check_baostock_pagination_complete,
-)
+import contextlib
+import threading
+
+BAOSTOCK_SESSION_LOCK = threading.Lock()
+TUSHARE_PERMISSION_COOLDOWN_SECONDS = 3600
+
+
+@contextlib.contextmanager
+def acquire_baostock_session_lock(*_args, **_kwargs):
+    yield
+
+
+@contextlib.contextmanager
+def baostock_socket_io_guard(*_args, **_kwargs):
+    yield
+
+
+def check_baostock_pagination_complete(*_args, **_kwargs) -> bool:
+    return False
+
+
+def _build_tushare_token_scope(*_args, **_kwargs) -> str:
+    return "disabled"
+
+
+def is_tushare_permission_error(*_args, **_kwargs) -> bool:
+    return False
+
+
 from src.core.stock_execution_context import raise_if_stock_cancelled
 from src.services.screening.source_guard import (
     SourceCallTimeout,
@@ -32,11 +55,6 @@ from src.services.screening.source_guard import (
     get_current_source_call_deadline,
     parse_source_timeout_seconds,
     register_source_call_cancel_callback,
-)
-from data_provider.tushare_fetcher import (
-    TUSHARE_PERMISSION_COOLDOWN_SECONDS,
-    _build_tushare_token_scope,
-    is_tushare_permission_error,
 )
 from src.utils.rsi import wilder_rsi
 from src.core.trading_calendar import MarketPhase, build_market_phase_context, get_market_for_stock, is_market_open

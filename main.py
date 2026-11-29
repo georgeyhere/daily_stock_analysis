@@ -90,7 +90,10 @@ from datetime import date, datetime, timezone, timedelta
 from src.webui_frontend import prepare_webui_frontend_assets
 from src.config import get_config, Config
 from src.logging_config import setup_logging
-from src.brokers.futu.portfolio import FutuPortfolioError
+
+
+class FutuPortfolioError(RuntimeError):
+    """Removed in US-only fork (Futu broker stripped)."""
 from src.core.analysis_run_marker import (
     record_analysis_run_marker,
     should_skip_startup_immediate_run,

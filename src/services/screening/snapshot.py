@@ -21,11 +21,17 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-from data_provider.tushare_fetcher import (
-    TUSHARE_PERMISSION_COOLDOWN_SECONDS,
-    _build_tushare_token_scope,
-    is_tushare_permission_error,
-)
+TUSHARE_PERMISSION_COOLDOWN_SECONDS = 3600
+
+
+def _build_tushare_token_scope(*_args, **_kwargs) -> str:
+    return "disabled"
+
+
+def is_tushare_permission_error(*_args, **_kwargs) -> bool:
+    return False
+
+
 from src.services.screening.source_guard import call_with_timeout, parse_source_timeout_seconds
 
 logger = logging.getLogger(__name__)

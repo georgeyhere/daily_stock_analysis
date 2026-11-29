@@ -215,7 +215,7 @@ def fetch_url_content(url: str, timeout: int = 5) -> str:
         config.fetch_images = False  # 不下载图片
         config.memoize_articles = False # 不缓存
 
-        article = Article(url, config=config, language='zh') # 默认中文，但也支持其他
+        article = Article(url, config=config, language='en')
         article.download()
         article.parse()
 
@@ -247,7 +247,7 @@ class SearchResult:
     retrieved_at: Optional[str] = None  # 首次实际检索完成时间（UTC）；缓存读取不刷新
     
     def to_text(self) -> str:
-        """转换为文本格式"""
+        """Render a single search result as clean English text for LLM context."""
         date_str = f" ({self.published_date})" if self.published_date else ""
         relevance_parts: List[str] = []
         if self.relevance_category:
@@ -255,9 +255,9 @@ class SearchResult:
         if self.relevance_score is not None:
             relevance_parts.append(f"score={self.relevance_score}")
         if self.relevance_reasons:
-            relevance_parts.append(f"依据: {'；'.join(self.relevance_reasons[:3])}")
-        relevance_str = f"\n关联度: {'; '.join(relevance_parts)}" if relevance_parts else ""
-        return f"【{self.source}】{self.title}{date_str}\n{self.snippet}{relevance_str}"
+            relevance_parts.append(f"reasons: {'; '.join(self.relevance_reasons[:3])}")
+        relevance_str = f"\nRelevance: {'; '.join(relevance_parts)}" if relevance_parts else ""
+        return f"[{self.source}] {self.title}{date_str}\n{self.snippet}{relevance_str}"
 
 
 @dataclass 
@@ -278,14 +278,14 @@ class SearchResponse:
                 result.retrieved_at = retrieved_at
 
     def to_context(self, max_results: int = 5) -> str:
-        """将搜索结果转换为可用于 AI 分析的上下文"""
+        """Format search results as LLM context."""
         if not self.success or not self.results:
-            return f"搜索 '{self.query}' 未找到相关结果。"
-        
-        lines = [f"【{self.query} 搜索结果】（来源：{self.provider}）"]
+            return f"No relevant results found for '{self.query}'."
+
+        lines = [f"[{self.query} Search Results] (source: {self.provider})"]
         for i, result in enumerate(self.results[:max_results], 1):
             lines.append(f"\n{i}. {result.to_text()}")
-        
+
         return "\n".join(lines)
 
 
@@ -656,16 +656,15 @@ class SerpAPISearchProvider(BaseSearchProvider):
             else:
                 tbs = "qdr:y"  # 过去一年
 
-            # 使用 Google 搜索 (获取 Knowledge Graph, Answer Box 等)
             params = {
                 "engine": "google",
                 "q": query,
                 "api_key": api_key,
-                "google_domain": "google.com.hk", # 使用香港谷歌，中文支持较好
-                "hl": "zh-cn",  # 中文界面
-                "gl": "cn",     # 中国地区偏好
-                "tbs": tbs,     # 时间范围限制
-                "num": max_results # 请求的结果数量，注意：Google API有时不严格遵守
+                "google_domain": "google.com",
+                "hl": "en",
+                "gl": "us",
+                "tbs": tbs,
+                "num": max_results,
             }
             
             search = GoogleSearch(params)
@@ -4093,7 +4092,7 @@ class SearchService:
         search_days = self._effective_news_window_days()
         provider_max_results = self._provider_request_size(max_results)
         query_terms = [str(item).strip() for item in (focus_keywords or []) if str(item).strip()]
-        query = " ".join(query_terms) if query_terms else f'"{topic_text}" A股 最新消息 催化'
+        query = " ".join(query_terms) if query_terms else f'"{topic_text}" US stock market latest news catalyst'
         prefer_chinese = self._contains_chinese_text(query)
         cache_key = self._cache_key(f"topic_news:{topic_text}:{query}", max_results, search_days)
         cached, cache_owner, cache_event, _waited = self._get_cached_or_wait_for_reservation(cache_key)
@@ -4212,7 +4211,7 @@ class SearchService:
         deadline = time.monotonic() + wait_seconds
         search_days = self._effective_news_window_days()
         query_terms = [str(item).strip() for item in (focus_keywords or []) if str(item).strip()]
-        query = " ".join(query_terms) if query_terms else f'"{topic_text}" A股 最新消息 催化'
+        query = " ".join(query_terms) if query_terms else f'"{topic_text}" US stock market latest news catalyst'
         cache_key = self._cache_key(f"topic_news:{topic_text}:{query}", max_results, search_days)
         cached, cache_owner, cache_event, _waited = self._get_cached_or_wait_for_reservation(
             cache_key,
@@ -4888,52 +4887,47 @@ class SearchService:
         Returns:
             格式化的情报报告文本
         """
-        lines = [f"【{stock_name} 情报搜索结果】"]
-        
-        # 维度展示顺序
+        lines = [f"[{stock_name} Intelligence Search Results]"]
+
         display_order = ['latest_news', 'announcements', 'market_analysis', 'risk_check', 'earnings', 'industry']
 
         dim_labels = {
-            'latest_news': '📰 最新消息',
-            'announcements': '📋 公司公告',
-            'market_analysis': '📈 机构分析',
-            'risk_check': '⚠️ 风险排查',
-            'earnings': '📊 业绩预期',
-            'industry': '🏭 行业分析',
+            'latest_news': 'Latest News',
+            'announcements': 'Company Filings & Announcements',
+            'market_analysis': 'Analyst Research & Ratings',
+            'risk_check': 'Risk & Insider Checks',
+            'earnings': 'Earnings & Guidance Outlook',
+            'industry': 'Industry & Competition',
         }
 
         for dim_name in display_order:
             if dim_name not in intel_results:
                 continue
-                
+
             resp = intel_results[dim_name]
-            
-            # 获取维度描述
             dim_desc = dim_labels.get(dim_name, dim_name)
-            
-            lines.append(f"\n{dim_desc} (来源: {resp.provider}):")
+
+            lines.append(f"\n{dim_desc} (source: {resp.provider}):")
             if resp.success and resp.results:
-                # 增加显示条数
                 for i, r in enumerate(resp.results[:4], 1):
                     if r.published_date:
                         pub_date = SearchService._normalize_news_publish_date(r.published_date)
                         if pub_date is not None:
                             age_days = (datetime.now().date() - pub_date).days
                             if age_days == -1:
-                                age_label = "明日"
+                                age_label = "tomorrow"
                             elif age_days < -1:
-                                age_label = f"{abs(age_days)}天后"
+                                age_label = f"in {abs(age_days)}d"
                             elif age_days == 0:
-                                age_label = "今日"
+                                age_label = "today"
                             else:
-                                age_label = f"{age_days}天前"
+                                age_label = f"{age_days}d ago"
                             date_str = f" [{r.published_date} · {age_label}]"
                         else:
-                            date_str = f" [{r.published_date} · 日期未知·勿作短期催化]"
+                            date_str = f" [{r.published_date} · date unverified]"
                     else:
-                        date_str = " [日期未知·勿作短期催化]"
+                        date_str = " [date unknown]"
                     lines.append(f"  {i}. {r.title}{date_str}")
-                    # 如果摘要太短，可能信息量不足
                     snippet = r.snippet[:150] if len(r.snippet) > 20 else r.snippet
                     lines.append(f"     {snippet}...")
                     if r.relevance_category or r.relevance_reasons:
@@ -4943,10 +4937,10 @@ class SearchService:
                         if r.relevance_score is not None:
                             relevance_parts.append(f"score={r.relevance_score}")
                         if r.relevance_reasons:
-                            relevance_parts.append(f"依据: {'；'.join(r.relevance_reasons[:3])}")
-                        lines.append(f"     关联度: {'; '.join(relevance_parts)}")
+                            relevance_parts.append(f"reasons: {'; '.join(r.relevance_reasons[:3])}")
+                        lines.append(f"     relevance: {'; '.join(relevance_parts)}")
             else:
-                lines.append("  未找到相关信息")
+                lines.append("  No relevant items found")
         
         return "\n".join(lines)
     

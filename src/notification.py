@@ -69,21 +69,14 @@ from src.utils.data_processing import (
     normalize_model_used,
 )
 from src.notification_sender import (
-    AstrbotSender,
     CustomWebhookSender,
-    DingtalkSender,
     DiscordSender,
     EmailSender,
-    FeishuSender,
     GotifySender,
     NtfySender,
     PushoverSender,
-    PushplusSender,
-    Serverchan3Sender,
     SlackSender,
     TelegramSender,
-    WechatSender,
-    WECHAT_IMAGE_MAX_BYTES,
     resolve_gotify_message_endpoint,
     resolve_ntfy_endpoint,
 )
@@ -233,42 +226,30 @@ class ChannelDetector:
 
     @staticmethod
     def get_channel_name(channel: NotificationChannel) -> str:
-        """获取渠道中文名称"""
+        """Return English display name for a notification channel."""
         names = {
-            NotificationChannel.WECHAT: "企业微信",
-            NotificationChannel.FEISHU: "飞书",
-            NotificationChannel.DINGTALK: "钉钉",
             NotificationChannel.TELEGRAM: "Telegram",
-            NotificationChannel.EMAIL: "邮件",
+            NotificationChannel.EMAIL: "Email",
             NotificationChannel.PUSHOVER: "Pushover",
             NotificationChannel.NTFY: "ntfy",
             NotificationChannel.GOTIFY: "Gotify",
-            NotificationChannel.PUSHPLUS: "PushPlus",
-            NotificationChannel.SERVERCHAN3: "Server酱3",
-            NotificationChannel.CUSTOM: "自定义Webhook",
-            NotificationChannel.DISCORD: "Discord机器人",
+            NotificationChannel.CUSTOM: "Custom Webhook",
+            NotificationChannel.DISCORD: "Discord",
             NotificationChannel.SLACK: "Slack",
-            NotificationChannel.ASTRBOT: "ASTRBOT机器人",
-            NotificationChannel.UNKNOWN: "未知渠道",
+            NotificationChannel.UNKNOWN: "Unknown",
         }
-        return names.get(channel, "未知渠道")
+        return names.get(channel, channel.value)
 
 
 class NotificationService(
-    AstrbotSender,
     CustomWebhookSender,
-    DingtalkSender,
     DiscordSender,
     EmailSender,
-    FeishuSender,
     GotifySender,
     NtfySender,
     PushoverSender,
-    PushplusSender,
-    Serverchan3Sender,
     SlackSender,
     TelegramSender,
-    WechatSender
 ):
     """
     通知服务
@@ -312,28 +293,18 @@ class NotificationService(
         self._report_show_llm_model = getattr(config, 'report_show_llm_model', True)
         self._history_compare_cache: Dict[Tuple[int, str, Tuple[Tuple[str, str], ...]], Dict[str, List[Dict[str, Any]]]] = {}
 
-        # 初始化各渠道
-        AstrbotSender.__init__(self, config)
+        # Initialize US / global notification channels
         CustomWebhookSender.__init__(self, config)
         DiscordSender.__init__(self, config)
         EmailSender.__init__(self, config)
-        FeishuSender.__init__(self, config)
         GotifySender.__init__(self, config)
         NtfySender.__init__(self, config)
         PushoverSender.__init__(self, config)
-        PushplusSender.__init__(self, config)
-        Serverchan3Sender.__init__(self, config)
         SlackSender.__init__(self, config)
         TelegramSender.__init__(self, config)
-        WechatSender.__init__(self, config)
-        DingtalkSender.__init__(self, config)
 
-        # 检测所有已配置的渠道
+        # Detect configured channels
         self._available_channels = self._detect_all_channels()
-        if self._extract_dingtalk_session_webhook() is not None:
-            self._context_channels.append("钉钉会话")
-        if self._extract_feishu_reply_info() is not None:
-            self._context_channels.append("飞书会话")
 
         if not self._available_channels and not self._context_channels:
             logger.warning("No valid notification channels configured; push notifications will not be sent")
@@ -2668,12 +2639,6 @@ class NotificationService(
         """
         if channel.value not in self._markdown_to_image_channels or image_bytes is None:
             return False
-        if channel == NotificationChannel.WECHAT and len(image_bytes) > WECHAT_IMAGE_MAX_BYTES:
-            logger.warning(
-                "WeCom image size exceeds limit (%d bytes), falling back to Markdown text",
-                len(image_bytes),
-            )
-            return False
         return True
 
     @staticmethod
@@ -2692,20 +2657,6 @@ class NotificationService(
     ) -> bool:
         use_image = self._should_use_image_for_channel(channel, image_bytes)
         sanitized_content = strip_hidden_markdown_metadata(content).strip()
-        if channel == NotificationChannel.WECHAT:
-            if use_image:
-                return self._send_wechat_image(image_bytes)
-            return self.send_to_wechat(content)
-        if channel == NotificationChannel.FEISHU:
-            if getattr(self, "_feishu_send_as_file", False) and route_type == "report":
-                date_str = datetime.now().strftime('%Y%m%d')
-                filepath = self.save_report_to_file(
-                    sanitized_content, filename=f"report_{date_str}.md"
-                )
-                return self.send_feishu_file(filepath)
-            return self.send_to_feishu(sanitized_content)
-        if channel == NotificationChannel.DINGTALK:
-            return self.send_to_dingtalk(sanitized_content)
         if channel == NotificationChannel.TELEGRAM:
             if use_image:
                 return self._send_telegram_photo(image_bytes)
@@ -2728,10 +2679,6 @@ class NotificationService(
             return self.send_to_ntfy(sanitized_content)
         if channel == NotificationChannel.GOTIFY:
             return self.send_to_gotify(sanitized_content)
-        if channel == NotificationChannel.PUSHPLUS:
-            return self.send_to_pushplus(sanitized_content)
-        if channel == NotificationChannel.SERVERCHAN3:
-            return self.send_to_serverchan3(sanitized_content)
         if channel == NotificationChannel.CUSTOM:
             if use_image:
                 return self._send_custom_webhook_image(image_bytes, fallback_content=content)
@@ -2742,8 +2689,6 @@ class NotificationService(
             if use_image:
                 return self._send_slack_image(image_bytes, fallback_content=content)
             return self.send_to_slack(content)
-        if channel == NotificationChannel.ASTRBOT:
-            return self.send_to_astrbot(sanitized_content)
         logger.warning(f"Unsupported notification channel: {channel}")
         return False
 
