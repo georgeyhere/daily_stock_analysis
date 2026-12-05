@@ -125,6 +125,7 @@ const _backtest_quant_text_en: BacktestQuantText = {
     减仓: 'Reduce',
     卖出: 'Sell',
     强烈卖出: 'Strong Sell',
+  },
 };
 
 export const BACKTEST_QUANT_TEXT: Record<UiLanguage, BacktestQuantText> = {

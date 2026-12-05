@@ -108,6 +108,7 @@ const _screening_quant_text_en: ScreeningQuantText = {
     trend: 'Trending',
     oversold_repair: 'Oversold Rebound',
     high_volume: 'High Volume',
+  },
 };
 
 export const SCREENING_QUANT_TEXT: Record<UiLanguage, ScreeningQuantText> = {
