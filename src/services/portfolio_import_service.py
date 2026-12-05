@@ -7,8 +7,9 @@ import hashlib
 import io
 import logging
 import math
+import re
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from typing import Any, Dict, List, Optional, Tuple
 
 import pandas as pd
@@ -24,6 +25,9 @@ from src.services.portfolio_service import (
 
 logger = logging.getLogger(__name__)
 
+_TZ_ABBR_RE = re.compile(r"\s+(?:EST|EDT|CST|CDT|MST|MDT|PST|PDT|UTC|GMT)$", re.IGNORECASE)
+
+
 @dataclass(frozen=True)
 class CsvParserSpec:
     """CSV parser specification for one broker."""
@@ -32,47 +36,28 @@ class CsvParserSpec:
     aliases: Tuple[str, ...]
     display_name: str
     column_hints: Dict[str, Tuple[str, ...]]
+    default_market: Optional[str] = None
+    default_currency: Optional[str] = None
+    filled_statuses: Tuple[str, ...] = ()
 
 
 DEFAULT_PARSER_SPECS: Tuple[CsvParserSpec, ...] = (
     CsvParserSpec(
-        broker="huatai",
-        aliases=(),
-        display_name="华泰",
+        broker="generic_us",
+        aliases=("generic", "us_csv", "webull", "webull_us"),
+        display_name="Generic US CSV",
         column_hints={
-            "trade_date": ("成交日期", "成交时间", "发生日期", "日期"),
-            "symbol": ("证券代码", "股票代码", "代码"),
-            "side": ("买卖标志", "买卖方向", "操作"),
-            "quantity": ("成交数量", "数量", "成交股数"),
-            "price": ("成交均价", "成交价格", "价格", "成交价", "均价"),
-            "trade_uid": ("成交编号", "成交序号", "流水号"),
+            "trade_date": ("Filled Time", "Placed Time", "Trade Date", "Date", "Timestamp"),
+            "symbol": ("Symbol", "Ticker"),
+            "side": ("Side", "Action", "Type"),
+            "quantity": ("Filled", "Total Qty", "Quantity", "Qty", "Shares"),
+            "price": ("Avg Price", "Price", "Execution Price"),
+            "status": ("Status",),
+            "trade_uid": ("Order ID", "Trade ID"),
         },
-    ),
-    CsvParserSpec(
-        broker="citic",
-        aliases=("zhongxin",),
-        display_name="中信",
-        column_hints={
-            "trade_date": ("发生日期", "成交日期", "日期"),
-            "symbol": ("证券代码", "股票代码", "代码"),
-            "side": ("买卖方向", "买卖标志", "业务名称"),
-            "quantity": ("成交数量", "数量", "成交股数"),
-            "price": ("成交价格", "成交均价", "价格", "成交价"),
-            "trade_uid": ("合同编号", "成交编号", "委托编号"),
-        },
-    ),
-    CsvParserSpec(
-        broker="cmb",
-        aliases=("zhaoshang", "cmbchina"),
-        display_name="招商",
-        column_hints={
-            "trade_date": ("日期", "成交日期", "发生日期"),
-            "symbol": ("证券代码", "股票代码", "代码"),
-            "side": ("交易方向", "买卖方向", "买卖标志"),
-            "quantity": ("成交股数", "成交数量", "数量"),
-            "price": ("成交价", "成交价格", "成交均价", "均价"),
-            "trade_uid": ("流水号", "成交编号", "成交序号"),
-        },
+        default_market="us",
+        default_currency="USD",
+        filled_statuses=("filled", "partially filled", "executed"),
     ),
 )
 
@@ -123,6 +108,9 @@ class PortfolioImportService:
             aliases=new_aliases,
             display_name=spec.display_name or broker,
             column_hints=dict(spec.column_hints or {}),
+            default_market=spec.default_market,
+            default_currency=spec.default_currency,
+            filled_statuses=tuple(s.strip().lower() for s in (spec.filled_statuses or ()) if s),
         )
         for alias in self._parser_registry[broker].aliases:
             self._broker_alias_map[alias] = broker
@@ -174,6 +162,31 @@ class PortfolioImportService:
             except Exception as exc:  # pragma: no cover - defensive path
                 skipped += 1
                 errors.append(f"row={idx + 1}: {exc}")
+
+        # Sort chronologically so newest-first broker exports (e.g. Webull) replay
+        # buys before later sells without triggering false PortfolioOversellError.
+        records.sort(
+            key=lambda r: (
+                r["trade_date"],
+                r.get("_sort_ts") or datetime.min,
+                0 if r.get("side") == "buy" else 1,
+                r.get("_source_line_number") or 0,
+            )
+        )
+        if broker_norm == "generic_us":
+            seen_keys: Dict[str, int] = {}
+            for rec in records:
+                if not rec.get("trade_uid"):
+                    ts_str = (rec.get("_sort_ts") or datetime.min).isoformat()
+                    base_key = (
+                        f"uscsv:{rec['symbol']}:{rec['side']}:{ts_str}:"
+                        f"{float(rec['quantity']):.6f}:{float(rec['price']):.6f}"
+                    )
+                    seq = seen_keys.get(base_key, 0)
+                    seen_keys[base_key] = seq + 1
+                    rec["trade_uid"] = f"{base_key}:{seq}"
+        for rec in records:
+            rec.pop("_sort_ts", None)
 
         return {
             "broker": broker_norm,
@@ -308,6 +321,12 @@ class PortfolioImportService:
     ) -> Optional[Dict[str, Any]]:
         broker_hints = parser_spec.column_hints
 
+        if parser_spec.filled_statuses:
+            status_raw = self._pick(row, *(broker_hints.get("status") or ()), "Status", "状态")
+            if status_raw is not None:
+                if str(status_raw).strip().lower() not in parser_spec.filled_statuses:
+                    return None
+
         trade_date_raw = self._pick(
             row,
             *(broker_hints.get("trade_date") or ()),
@@ -316,9 +335,10 @@ class PortfolioImportService:
             "日期",
             "成交时间",
         )
-        trade_date_obj = self._parse_date(trade_date_raw)
-        if trade_date_obj is None:
+        trade_dt = self._parse_datetime(trade_date_raw)
+        if trade_dt is None:
             return None
+        trade_date_obj = trade_dt.date()
 
         symbol_raw = self._pick(
             row,
@@ -380,10 +400,16 @@ class PortfolioImportService:
             "委托编号",
             "流水号",
         )
-        currency = self._pick(row, "币种", "货币")
+        currency = self._pick(row, "币种", "货币", "Currency")
+        resolved_currency = (
+            (str(currency).strip().upper() if currency is not None else None)
+            or parser_spec.default_currency
+            or None
+        )
 
-        return {
+        record = {
             "trade_date": trade_date_obj,
+            "_sort_ts": trade_dt,
             "symbol": symbol,
             "side": side,
             "quantity": float(quantity),
@@ -391,8 +417,11 @@ class PortfolioImportService:
             "fee": float(fee),
             "tax": float(tax),
             "trade_uid": (str(trade_uid).strip() if trade_uid is not None else None) or None,
-            "currency": (str(currency).strip().upper() if currency is not None else None) or None,
+            "currency": resolved_currency,
         }
+        if parser_spec.default_market:
+            record["market"] = parser_spec.default_market
+        return record
 
     @staticmethod
     def _pick(row: Any, *candidates: str, skip_nan: bool = True) -> Any:
@@ -407,7 +436,7 @@ class PortfolioImportService:
     def _parse_float(value: Any, *, field: str) -> Optional[float]:
         if value is None:
             return None
-        text = str(value).strip().replace(",", "")
+        text = str(value).strip().replace(",", "").lstrip("@$").strip()
         if not text:
             return None
         try:
@@ -419,16 +448,22 @@ class PortfolioImportService:
         return number
 
     @staticmethod
-    def _parse_date(value: Any) -> Optional[date]:
+    def _parse_datetime(value: Any) -> Optional[datetime]:
         if value is None:
             return None
         text = str(value).strip()
         if not text or text.lower() == "nan":
             return None
-        parsed = pd.to_datetime(text, errors="coerce")
+        cleaned = _TZ_ABBR_RE.sub("", text).strip()
+        parsed = pd.to_datetime(cleaned, errors="coerce")
         if pd.isna(parsed):
             return None
-        return parsed.date()
+        return parsed.to_pydatetime()
+
+    @classmethod
+    def _parse_date(cls, value: Any) -> Optional[date]:
+        dt = cls._parse_datetime(value)
+        return dt.date() if dt is not None else None
 
     @staticmethod
     def _normalize_side(value: Any) -> Optional[str]:

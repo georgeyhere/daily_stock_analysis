@@ -19,16 +19,15 @@ const fallbackContext: UiLanguageContextValue = {
 const UiLanguageContext = createContext<UiLanguageContextValue | null>(null);
 
 export const UiLanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [language, setLanguageState] = useState<UiLanguage>(getRuntimeInitialLanguage);
+  const language: UiLanguage = 'en';
   const [providerId] = useState(() => Symbol('UiLanguageProvider'));
   const previousDocumentLangRef = useRef<string | null>(null);
 
   registerActiveTabUiLanguage(providerId, language);
 
-  const setLanguage = useCallback((nextLanguage: UiLanguage) => {
-    registerActiveTabUiLanguage(providerId, nextLanguage);
-    setLanguageState(nextLanguage);
-    persistUiLanguage(getUiLanguageStorage(), nextLanguage);
+  const setLanguage = useCallback((_nextLanguage: UiLanguage) => {
+    registerActiveTabUiLanguage(providerId, 'en');
+    persistUiLanguage(getUiLanguageStorage(), 'en');
   }, [providerId]);
 
   useLayoutEffect(() => {
@@ -49,14 +48,14 @@ export const UiLanguageProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   useLayoutEffect(() => {
     registerActiveTabUiLanguage(providerId, language);
     if (typeof document !== 'undefined') {
-      document.documentElement.lang = language === 'en' ? 'en' : 'zh-CN';
+      document.documentElement.lang = 'en';
     }
   }, [language, providerId]);
 
   const value = useMemo<UiLanguageContextValue>(() => ({
     language,
     setLanguage,
-    t: (key, params) => formatUiText(UI_TEXT[language][key], params),
+    t: (key, params) => formatUiText(UI_TEXT.en[key], params),
   }), [language, setLanguage]);
 
   return (

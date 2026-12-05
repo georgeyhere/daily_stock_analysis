@@ -63,111 +63,80 @@ export function formatPositionMoney(
   return formatMoney(value, row.valuationCurrency, language);
 }
 
-export function getPositionPriceLabel(row: PortfolioPositionItem, language?: UiLanguage): string {
-  const isEnglish = resolveActiveUiLanguage(language) === 'en';
-  if (!hasPositionPrice(row)) return isEnglish ? 'No price' : '缺价';
+export function getPositionPriceLabel(row: PortfolioPositionItem, _language?: UiLanguage): string {
+  if (!hasPositionPrice(row)) return 'No price';
   if (row.priceSource === 'realtime_quote') {
-    if (isEnglish) {
-      return row.priceProvider ? `Live · ${row.priceProvider}` : 'Live';
-    }
-    return row.priceProvider ? `实时价 · ${row.priceProvider}` : '实时价';
+    return row.priceProvider ? `Live · ${row.priceProvider}` : 'Live';
   }
   if (row.priceSource === 'history_close') {
-    if (isEnglish) {
-      return row.priceStale && row.priceDate ? `Close · ${row.priceDate}` : 'Close';
-    }
-    return row.priceStale && row.priceDate ? `收盘价 · ${row.priceDate}` : '收盘价';
+    return row.priceStale && row.priceDate ? `Close · ${row.priceDate}` : 'Close';
   }
-  return row.priceSource || (isEnglish ? 'Unknown source' : '未知来源');
+  return row.priceSource || 'Unknown source';
 }
 
-export function formatSideLabel(value: PortfolioSide, language?: UiLanguage): string {
-  const isEnglish = resolveActiveUiLanguage(language) === 'en';
-  if (isEnglish) {
-    return value === 'buy' ? 'Buy' : 'Sell';
-  }
-  return value === 'buy' ? '买入' : '卖出';
+export function formatSideLabel(value: PortfolioSide, _language?: UiLanguage): string {
+  return value === 'buy' ? 'Buy' : 'Sell';
 }
 
-export function formatCashDirectionLabel(value: PortfolioCashDirection, language?: UiLanguage): string {
-  const isEnglish = resolveActiveUiLanguage(language) === 'en';
-  if (isEnglish) {
-    return value === 'in' ? 'Inflow' : 'Outflow';
-  }
-  return value === 'in' ? '流入' : '流出';
+export function formatCashDirectionLabel(value: PortfolioCashDirection, _language?: UiLanguage): string {
+  return value === 'in' ? 'Inflow' : 'Outflow';
 }
 
 export function formatCorporateActionLabel(
   value: PortfolioCorporateActionType,
-  language?: UiLanguage,
+  _language?: UiLanguage,
 ): string {
-  const isEnglish = resolveActiveUiLanguage(language) === 'en';
-  if (isEnglish) {
-    return value === 'cash_dividend' ? 'Cash dividend' : 'Split / consolidation';
-  }
-  return value === 'cash_dividend' ? '现金分红' : '拆并股调整';
+  return value === 'cash_dividend' ? 'Cash dividend' : 'Split / consolidation';
 }
 
 export function formatBrokerLabel(
   value: string,
   displayName?: string,
-  language?: UiLanguage,
+  _language?: UiLanguage,
 ): string {
-  const isEnglish = resolveActiveUiLanguage(language) === 'en';
   if (displayName && displayName.trim()) {
-    return isEnglish ? `${value} (${displayName.trim()})` : `${value}（${displayName.trim()}）`;
+    return displayName.trim();
   }
-  if (value === 'huatai') return isEnglish ? 'huatai (Huatai)' : 'huatai（华泰）';
-  if (value === 'citic') return isEnglish ? 'citic (CITIC)' : 'citic（中信）';
-  if (value === 'cmb') return isEnglish ? 'cmb (CMB)' : 'cmb（招商）';
+  if (value === 'generic_us') return 'Generic US CSV';
   return value;
 }
 
 export function buildFxRefreshFeedback(
   data: PortfolioFxRefreshResponse,
-  language?: UiLanguage,
+  _language?: UiLanguage,
 ): FxRefreshFeedback {
-  const isEnglish = resolveActiveUiLanguage(language) === 'en';
   if (data.refreshEnabled === false) {
     return {
       tone: 'neutral',
-      text: isEnglish ? 'Online FX refresh is disabled.' : '汇率在线刷新已被禁用。',
+      text: 'Online FX refresh is disabled.',
     };
   }
 
   if (data.pairCount === 0) {
     return {
       tone: 'neutral',
-      text: isEnglish ? 'No FX pairs to refresh in the current scope.' : '当前范围无可刷新的汇率对。',
+      text: 'No FX pairs to refresh in the current scope.',
     };
   }
 
   if (data.updatedCount > 0 && data.staleCount === 0 && data.errorCount === 0) {
     return {
       tone: 'success',
-      text: isEnglish
-        ? `FX rates refreshed (${data.updatedCount} ${data.updatedCount === 1 ? 'pair' : 'pairs'} updated).`
-        : `汇率已刷新，共更新 ${data.updatedCount} 对。`,
+      text: `FX rates refreshed (${data.updatedCount} ${data.updatedCount === 1 ? 'pair' : 'pairs'} updated).`,
     };
   }
 
-  const summary = isEnglish
-    ? `Updated ${data.updatedCount}, stale ${data.staleCount}, failed ${data.errorCount}.`
-    : `更新 ${data.updatedCount} 对，仍过期 ${data.staleCount} 对，失败 ${data.errorCount} 对。`;
+  const summary = `Updated ${data.updatedCount}, stale ${data.staleCount}, failed ${data.errorCount}.`;
   if (data.staleCount > 0) {
     return {
       tone: 'warning',
-      text: isEnglish
-        ? `Refresh attempted, but some pairs still use stale/fallback rates. ${summary}`
-        : `已尝试刷新，但仍有部分货币对使用 stale/fallback 汇率。${summary}`,
+      text: `Refresh attempted, but some pairs still use stale/fallback rates. ${summary}`,
     };
   }
 
   return {
     tone: 'warning',
-    text: isEnglish
-      ? `Online refresh did not fully succeed. ${summary}`
-      : `在线刷新未完全成功。${summary}`,
+    text: `Online refresh did not fully succeed. ${summary}`,
   };
 }
 

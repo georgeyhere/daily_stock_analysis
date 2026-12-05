@@ -90,15 +90,15 @@ function buildOutOfOrderTestFeedback(
     const hiddenFailedCount = isMultiTarget ? Math.max(0, failedCount - failedTargets.length) : 0;
     const hiddenNote = hiddenFailedCount > 0
       ? (failedTargets.length > 0
-        ? `另有 ${hiddenFailedCount} 个标的评估失败（超出展示上限未逐条列出）`
-        : `共 ${failedCount} 个标的评估失败（超出展示上限未逐条列出）`)
+        ? `${hiddenFailedCount} more targets failed evaluation (omitted from display)`
+        : `${failedCount} targets failed evaluation (omitted from display)`)
       : '';
-    const combinedMessage = [result.message, failedDetails, hiddenNote].filter(Boolean).join('；');
+    const combinedMessage = [result.message, failedDetails, hiddenNote].filter(Boolean).join('; ');
     return {
       kind: 'error',
       error: createParsedApiError({
-        title: `规则「${rule.name}」测试失败`,
-        message: combinedMessage || '规则测试评估失败',
+        title: `Rule "${rule.name}" test failed`,
+        message: combinedMessage || 'Rule test evaluation failed',
         rawMessage: combinedMessage || undefined,
         category: 'unknown',
       }),
@@ -110,15 +110,15 @@ function buildOutOfOrderTestFeedback(
     const hiddenFailedCount = isMultiTarget ? Math.max(0, failedCount - failedTargets.length) : 0;
     const hiddenNote = hiddenFailedCount > 0
       ? (failedTargets.length > 0
-        ? `另有 ${hiddenFailedCount} 个标的评估失败（超出展示上限未逐条列出）`
-        : `共 ${failedCount} 个标的评估失败（超出展示上限未逐条列出）`)
+        ? `${hiddenFailedCount} more targets failed evaluation (omitted from display)`
+        : `${failedCount} targets failed evaluation (omitted from display)`)
       : '';
-    const combinedMessage = [result.message, failedDetails, hiddenNote].filter(Boolean).join('；');
+    const combinedMessage = [result.message, failedDetails, hiddenNote].filter(Boolean).join('; ');
     return {
       kind: 'error',
       error: createParsedApiError({
-        title: isMultiTarget ? `规则「${rule.name}」部分标的测试失败` : `规则「${rule.name}」测试失败`,
-        message: combinedMessage || failedDetails || '部分标的测试评估失败',
+        title: isMultiTarget ? `Rule "${rule.name}" partially failed` : `Rule "${rule.name}" test failed`,
+        message: combinedMessage || failedDetails || 'Some targets failed test evaluation',
         rawMessage: combinedMessage || undefined,
         category: 'unknown',
       }),
@@ -143,11 +143,11 @@ function buildOutOfOrderTestFeedback(
         (degradedCount > 0 || topLevelStatus === 'degraded')
         && skippedCount === 0
         && topLevelStatus !== 'skipped';
-      const fallbackMessage = isDegradedOnly ? '规则测试数据降级，未完成评估' : '规则测试已跳过，未完成评估';
+      const fallbackMessage = isDegradedOnly ? 'Rule test data degraded; evaluation incomplete' : 'Rule test skipped; evaluation incomplete';
       return {
         kind: 'warning',
-        title: isDegradedOnly ? `规则「${rule.name}」测试数据降级` : `规则「${rule.name}」测试未评估`,
-        message: messageParts.join('；') || fallbackMessage,
+        title: isDegradedOnly ? `Rule "${rule.name}" test data degraded` : `Rule "${rule.name}" test not evaluated`,
+        message: messageParts.join('; ') || fallbackMessage,
       };
     }
 
@@ -155,14 +155,14 @@ function buildOutOfOrderTestFeedback(
     const hiddenDiagnosticCount = Math.max(0, totalDiagnosticCount - diagnosticTargets.length);
     const hiddenNote = hiddenDiagnosticCount > 0
       ? (diagnosticTargets.length > 0
-        ? `另有 ${hiddenDiagnosticCount} 个标的降级或跳过（超出展示上限未逐条列出）`
-        : `共 ${totalDiagnosticCount} 个标的降级或跳过（超出展示上限未逐条列出）`)
+        ? `${hiddenDiagnosticCount} more targets degraded or skipped (omitted from display)`
+        : `${totalDiagnosticCount} targets degraded or skipped (omitted from display)`)
       : '';
-    const combinedMessage = [result.message, diagnosticDetails, hiddenNote].filter(Boolean).join('；');
+    const combinedMessage = [result.message, diagnosticDetails, hiddenNote].filter(Boolean).join('; ');
     return {
       kind: 'warning',
-      title: `规则「${rule.name}」部分标的未完成评估`,
-      message: combinedMessage || diagnosticDetails || '部分标的未完成评估',
+      title: `Rule "${rule.name}" partially unevaluated`,
+      message: combinedMessage || diagnosticDetails || 'Some targets were not evaluated',
     };
   }
 
@@ -175,17 +175,17 @@ function renderTestResultMessage(result: AlertRuleTestResponse): React.ReactNode
     <div className="space-y-2">
       <div>
         {result.message}
-        {' · 状态：'}
+        {' · Status: '}
         {result.status}
-        {' · 触发：'}
-        {result.triggered ? '是' : '否'}
-        {' · 观察值：'}
+        {' · Triggered: '}
+        {result.triggered ? 'Yes' : 'No'}
+        {' · Observed: '}
         {result.observedValue == null ? '--' : String(result.observedValue)}
       </div>
       {result.evaluatedCount != null && result.evaluatedCount > 1 ? (
         <div className="text-xs">
-          评估 {result.evaluatedCount} · 触发 {result.triggeredCount ?? 0} · 降级 {result.degradedCount ?? 0} · 跳过 {result.skippedCount ?? 0}
-          {result.failedCount != null ? ` · 失败 ${result.failedCount}` : ''}
+          Evaluated {result.evaluatedCount} · Triggered {result.triggeredCount ?? 0} · Degraded {result.degradedCount ?? 0} · Skipped {result.skippedCount ?? 0}
+          {result.failedCount != null ? ` · Failed ${result.failedCount}` : ''}
         </div>
       ) : null}
       {targetResults.length > 1 ? (
@@ -206,12 +206,12 @@ function renderTestResultMessage(result: AlertRuleTestResponse): React.ReactNode
 }
 
 const notificationChannelLabel: Record<string, string> = {
-  __cooldown__: '业务冷却',
-  __cooldown_read_failed__: '冷却读取失败',
-  __noise_suppressed__: '通知降噪',
-  __no_channel__: '无可用渠道',
-  __dispatch__: '通知调度',
-  __context__: '会话渠道',
+  __cooldown__: 'Cooldown',
+  __cooldown_read_failed__: 'Cooldown read failed',
+  __noise_suppressed__: 'Noise suppressed',
+  __no_channel__: 'No channel configured',
+  __dispatch__: 'Dispatcher',
+  __context__: 'Session channel',
 };
 
 function formatNotificationChannel(channel: string): string {
@@ -219,17 +219,17 @@ function formatNotificationChannel(channel: string): string {
 }
 
 function formatNotificationStatus(notification: AlertNotificationItem): string {
-  if (notification.success) return '成功';
-  if (notification.errorCode === 'cooldown_active') return '冷却抑制';
-  if (notification.errorCode === 'cooldown_read_failed') return '冷却读取失败';
-  if (notification.errorCode === 'noise_suppressed') return '降噪抑制';
-  if (notification.errorCode === 'no_channel') return '无渠道';
-  return '失败';
+  if (notification.success) return 'Success';
+  if (notification.errorCode === 'cooldown_active') return 'Cooldown active';
+  if (notification.errorCode === 'cooldown_read_failed') return 'Cooldown read failed';
+  if (notification.errorCode === 'noise_suppressed') return 'Noise suppressed';
+  if (notification.errorCode === 'no_channel') return 'No channel';
+  return 'Failed';
 }
 
 const AlertsPage: React.FC = () => {
   useEffect(() => {
-    document.title = '告警中心 - DSA';
+    document.title = 'Alert Center - DSA';
   }, []);
 
   const [rules, setRules] = useState<AlertRuleItem[]>([]);
@@ -393,7 +393,7 @@ const AlertsPage: React.FC = () => {
     try {
       const created = await alertsApi.createRule(payload);
       if (!mountedRef.current) return false;
-      setCreateSuccess(`已创建告警规则「${created.name}」`);
+      setCreateSuccess(`Created alert rule "${created.name}"`);
       setRulesPage(1);
       setRulesRefreshKey((value) => value + 1);
       return true;
@@ -505,19 +505,19 @@ const AlertsPage: React.FC = () => {
     <AppPage className="space-y-5">
       <PageHeader
         eyebrow="Alert Center"
-        title="告警中心"
-        description="管理事件告警、日线技术指标、自选股、持仓/账户联动和大盘红绿灯规则，执行一次性测试，并查看后台评估任务记录的触发历史。"
+        title="Alert Center"
+        description="Manage price, technical indicator, watchlist, portfolio, and US market alert rules, run one-off tests, and inspect background trigger history."
       />
 
       {createError ? <ApiErrorAlert error={createError} onDismiss={() => setCreateError(null)} /> : null}
       {createSuccess ? (
         <InlineAlert
-          title="创建成功"
+          title="Rule created"
           message={createSuccess}
           variant="success"
           action={(
             <button type="button" className="text-sm underline" onClick={() => setCreateSuccess(null)}>
-              关闭
+              Close
             </button>
           )}
         />
@@ -542,7 +542,7 @@ const AlertsPage: React.FC = () => {
               variant="warning"
               action={(
                 <button type="button" className="text-sm underline" onClick={dismissFeedback}>
-                  关闭
+                  Close
                 </button>
               )}
             />
@@ -558,9 +558,9 @@ const AlertsPage: React.FC = () => {
       })}
       {!rulesError && ruleSources && ruleSources.legacyConfigured > 0 ? (
         <InlineAlert
-          title="存在环境变量告警规则"
+          title="Environment-configured alert rules detected"
           variant="warning"
-          message={`环境变量配置了 ${ruleSources.legacyConfigured} 条有效规则，按当前启用的页面规则去重后有 ${ruleSources.legacyEffective} 条可供后台轮询。此数量不受页面筛选影响，也不表示后台轮询已启动。页面仅管理数据库规则；删除或禁用页面规则不会停用环境规则。若需停用，请在部署配置中修改 AGENT_EVENT_ALERT_RULES_JSON 并重新加载配置。`}
+          message={`${ruleSources.legacyConfigured} valid rule(s) are configured via environment variables (${ruleSources.legacyEffective} active after deduplicating against DB rules). This page manages database rules only; update AGENT_EVENT_ALERT_RULES_JSON to modify environment rules.`}
         />
       ) : null}
 
@@ -592,7 +592,7 @@ const AlertsPage: React.FC = () => {
           />
           {testResult ? (
             <InlineAlert
-              title="测试结果"
+              title="Test result"
               variant={testVariant(testResult.response)}
               message={renderTestResultMessage(testResult.response)}
             />
@@ -604,13 +604,13 @@ const AlertsPage: React.FC = () => {
       <AlertTriggerHistory triggers={triggers} isLoading={triggersLoading} />
 
       {notificationsError ? <ApiErrorAlert error={notificationsError} onDismiss={() => setNotificationsError(null)} /> : null}
-      <Card title="通知尝试记录" subtitle="通知结果" variant="bordered" padding="md">
-        {notificationsLoading ? <Loading label="正在加载通知尝试记录" /> : null}
+      <Card title="Notification attempts" subtitle="Delivery log" variant="bordered" padding="md">
+        {notificationsLoading ? <Loading label="Loading notification attempts" /> : null}
         {!notificationsLoading && notifications.length === 0 ? (
           <EmptyState
             icon={<BellRing className="h-6 w-6" />}
-            title="暂无通知尝试记录"
-            description="当前没有可展示的通知尝试明细；告警触发仍会按已配置通知渠道发送。"
+            title="No notification attempts"
+            description="No notification delivery records yet; triggered alerts will be dispatched to configured channels."
           />
         ) : null}
         {!notificationsLoading && notifications.length > 0 ? (
@@ -618,12 +618,12 @@ const AlertsPage: React.FC = () => {
             <table className="w-full min-w-[680px] text-left text-sm">
               <thead className="border-b border-border/60 text-xs uppercase text-muted-text">
                 <tr>
-                  <th className="px-3 py-2 font-medium">渠道</th>
-                  <th className="px-3 py-2 font-medium">状态</th>
-                  <th className="px-3 py-2 font-medium">错误码</th>
-                  <th className="px-3 py-2 font-medium">耗时</th>
-                  <th className="px-3 py-2 font-medium">时间</th>
-                  <th className="px-3 py-2 font-medium">诊断</th>
+                  <th className="px-3 py-2 font-medium">Channel</th>
+                  <th className="px-3 py-2 font-medium">Status</th>
+                  <th className="px-3 py-2 font-medium">Error code</th>
+                  <th className="px-3 py-2 font-medium">Latency</th>
+                  <th className="px-3 py-2 font-medium">Time</th>
+                  <th className="px-3 py-2 font-medium">Diagnostics</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/40">

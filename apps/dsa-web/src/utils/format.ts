@@ -1,5 +1,4 @@
 import type { UiLanguage } from '../i18n/uiText';
-import { getUiLanguageStorage, normalizeUiLanguage, UI_LANGUAGE_STORAGE_KEY } from './uiLanguage';
 
 const mountedTabUiLanguages = new Map<symbol, UiLanguage>();
 
@@ -12,38 +11,8 @@ export function unregisterActiveTabUiLanguage(id: symbol): void {
   mountedTabUiLanguages.delete(id);
 }
 
-export function resolveActiveUiLanguage(language?: UiLanguage): UiLanguage {
-  if (language) {
-    return language;
-  }
-  if (mountedTabUiLanguages.size > 0) {
-    let latest: UiLanguage = 'zh';
-    for (const activeLanguage of mountedTabUiLanguages.values()) {
-      latest = activeLanguage;
-    }
-    return latest;
-  }
-  if (typeof document !== 'undefined') {
-    const docLang = document.documentElement.lang.trim().toLowerCase();
-    if (docLang.startsWith('en')) {
-      return 'en';
-    }
-    if (docLang.startsWith('zh')) {
-      return 'zh';
-    }
-  }
-  const storage = getUiLanguageStorage();
-  if (storage) {
-    try {
-      const stored = normalizeUiLanguage(storage.getItem(UI_LANGUAGE_STORAGE_KEY));
-      if (stored) {
-        return stored;
-      }
-    } catch {
-      // Ignore storage read failures and fall through to default language.
-    }
-  }
-  return 'zh';
+export function resolveActiveUiLanguage(_language?: UiLanguage): UiLanguage {
+  return 'en';
 }
 
 export const formatDateTime = (value?: string | null, language?: UiLanguage): string => {

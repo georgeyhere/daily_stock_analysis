@@ -7,76 +7,35 @@ import type { AlertTriggerItem } from '../../types/alerts';
 import { formatDateTime } from '../../utils/format';
 import { getMarketPhaseSummaryLabel } from '../../utils/marketPhase';
 
-const TEXT: Record<UiLanguage, {
-  title: string;
-  subtitle: string;
-  loading: string;
-  emptyTitle: string;
-  emptyDescription: string;
-  qualityPrefix: string;
-  limitationSeparator: string;
+const TEXT_EN = {
+  title: 'Trigger history',
+  subtitle: 'Evaluation records',
+  loading: 'Loading trigger history',
+  emptyTitle: 'No trigger history yet',
+  emptyDescription: 'Background evaluations record triggered, skipped, degraded, and failed statuses; normal non-triggered checks are not written to history.',
+  qualityPrefix: 'Quality: ',
+  limitationSeparator: '; ',
   headers: {
-    status: string;
-    phaseQuality: string;
-    target: string;
-    observed: string;
-    threshold: string;
-    dataSource: string;
-    dataTime: string;
-    reason: string;
-  };
-  statusLabels: Record<string, string>;
-}> = {
-  zh: {
-    title: '触发历史',
-    subtitle: '评估记录',
-    loading: '正在加载触发历史',
-    emptyTitle: '暂无触发历史',
-    emptyDescription: '后台评估会记录 triggered、skipped、degraded 和 failed 状态；正常未触发不会写入历史。',
-    qualityPrefix: '质量：',
-    limitationSeparator: '；',
-    headers: {
-      status: '状态',
-      phaseQuality: '阶段 / 质量',
-      target: '目标',
-      observed: '观察值',
-      threshold: '阈值',
-      dataSource: '数据源',
-      dataTime: '数据时间',
-      reason: '原因',
-    },
-    statusLabels: {
-      triggered: '已触发',
-      skipped: '已跳过',
-      degraded: '降级',
-      failed: '失败',
-    },
+    status: 'Status',
+    phaseQuality: 'Phase / Quality',
+    target: 'Target',
+    observed: 'Observed',
+    threshold: 'Threshold',
+    dataSource: 'Data source',
+    dataTime: 'Data time',
+    reason: 'Reason',
   },
-  en: {
-    title: 'Trigger history',
-    subtitle: 'Evaluation records',
-    loading: 'Loading trigger history',
-    emptyTitle: 'No trigger history yet',
-    emptyDescription: 'Background evaluations record triggered, skipped, degraded, and failed statuses; normal non-triggered checks are not written to history.',
-    qualityPrefix: 'Quality: ',
-    limitationSeparator: '; ',
-    headers: {
-      status: 'Status',
-      phaseQuality: 'Phase / Quality',
-      target: 'Target',
-      observed: 'Observed',
-      threshold: 'Threshold',
-      dataSource: 'Data source',
-      dataTime: 'Data time',
-      reason: 'Reason',
-    },
-    statusLabels: {
-      triggered: 'Triggered',
-      skipped: 'Skipped',
-      degraded: 'Degraded',
-      failed: 'Failed',
-    },
-  },
+  statusLabels: {
+    triggered: 'Triggered',
+    skipped: 'Skipped',
+    degraded: 'Degraded',
+    failed: 'Failed',
+  } as Record<string, string>,
+};
+
+const TEXT: Record<UiLanguage, typeof TEXT_EN> = {
+  zh: TEXT_EN,
+  en: TEXT_EN,
 };
 
 function statusVariant(status: string): 'success' | 'warning' | 'danger' | 'default' {

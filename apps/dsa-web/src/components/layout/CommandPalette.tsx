@@ -11,27 +11,24 @@ interface CommandPaletteProps {
 
 interface PaletteItem {
   id: string;
-  titleZh: string;
   titleEn: string;
-  subtitleZh: string;
   subtitleEn: string;
   keywords: string;
   to: string;
 }
 
 const STATIC_COMMANDS: PaletteItem[] = [
-  { id: 'nav-home', titleZh: '首页工作台', titleEn: 'Home Dashboard', subtitleZh: '分析与决策报告主工作台', subtitleEn: 'Single-stock analysis & reports', keywords: 'home dashboard report 首页 报告 分析', to: '/' },
-  { id: 'nav-chat', titleZh: '策略问股 Agent', titleEn: 'Agent Ask Chat', subtitleZh: '20 种内置策略多轮对话分析', subtitleEn: 'Multi-turn strategy Q&A', keywords: 'chat ask agent strategy 问股 策略 对话', to: '/chat' },
-  { id: 'nav-screening', titleZh: '智能选股', titleEn: 'Stock Screening', subtitleZh: '多因子与自然语言条件筛选', subtitleEn: 'Multi-factor & NL screening', keywords: 'screening filter quant 选股 筛选', to: '/screening' },
-  { id: 'nav-portfolio', titleZh: '真实持仓与风控', titleEn: 'Portfolio & Risk', subtitleZh: '账户快照、相关性压力测试与仓位计算', subtitleEn: 'Holdings, correlation & risk control', keywords: 'portfolio holdings risk stress 持仓 组合 风险 压力测试', to: '/portfolio' },
-  { id: 'nav-signals', titleZh: 'AI 决策信号池', titleEn: 'AI Decision Signals', subtitleZh: '结构化信号与止盈止损跟踪', subtitleEn: 'Tracked AI signals & outcomes', keywords: 'signals decision 建议 信号', to: '/decision-signals' },
-  { id: 'nav-backtest', titleZh: '历史回测', titleEn: 'Backtest', subtitleZh: 'T+N 历史胜率与方向验证', subtitleEn: 'Historical outcome evaluation', keywords: 'backtest 回测 胜率', to: '/backtest' },
-  { id: 'nav-alerts', titleZh: '实时告警中心', titleEn: 'Alerts', subtitleZh: '价格与观点失效盯盘触发器', subtitleEn: 'Price & thesis watch rules', keywords: 'alerts monitor 告警 盯盘 监控', to: '/alerts' },
-  { id: 'nav-data', titleZh: '数据源中心', titleEn: 'Data Center', subtitleZh: '行情源可用性与优先级诊断', subtitleEn: 'Quote & news source diagnostics', keywords: 'data provider quote 数据中心 行情', to: '/data' },
-  { id: 'nav-usage', titleZh: 'Token 用量监控', titleEn: 'Token Usage', subtitleZh: 'LLM 调用统计与费用核算', subtitleEn: 'LLM calls & token accounting', keywords: 'usage token llm cost 用量 统计', to: '/usage' },
-  { id: 'nav-settings', titleZh: '系统设置', titleEn: 'Settings', subtitleZh: '全局参数搜索与系统体检', subtitleEn: 'System configuration & Doctor', keywords: 'settings config env doctor 设置 配置 体检', to: '/settings' },
-  { id: 'cfg-llm', titleZh: '设置 -> AI 模型接入', titleEn: 'Settings -> AI Models', subtitleZh: '管理 Gemini / DeepSeek / Modelflare / 多渠道', subtitleEn: 'Configure LLM channels & keys', keywords: 'llm model api key gemini deepseek modelflare 模型 渠道', to: '/settings?category=ai_model' },
-  { id: 'cfg-notify', titleZh: '设置 -> 推送通知', titleEn: 'Settings -> Notifications', subtitleZh: '配置微信/飞书/Telegram/Discord 并一键测试', subtitleEn: 'Configure & test webhooks', keywords: 'notify webhook wechat feishu telegram discord 通知 推送 飞书 微信', to: '/settings?category=notification' },
+  { id: 'nav-home', titleEn: 'Home Dashboard', subtitleEn: 'Single-stock analysis & reports', keywords: 'home dashboard report analysis', to: '/' },
+  { id: 'nav-chat', titleEn: 'Agent Ask Chat', subtitleEn: 'Multi-turn strategy Q&A', keywords: 'chat ask agent strategy', to: '/chat' },
+  { id: 'nav-portfolio', titleEn: 'Portfolio & Risk', subtitleEn: 'Holdings, correlation & risk control', keywords: 'portfolio holdings risk stress', to: '/portfolio' },
+  { id: 'nav-signals', titleEn: 'AI Decision Signals', subtitleEn: 'Tracked AI signals & outcomes', keywords: 'signals decision recommendations', to: '/decision-signals' },
+  { id: 'nav-backtest', titleEn: 'Backtest', subtitleEn: 'Historical outcome evaluation', keywords: 'backtest win rate evaluation', to: '/backtest' },
+  { id: 'nav-alerts', titleEn: 'Alerts', subtitleEn: 'Price & thesis watch rules', keywords: 'alerts monitor rules notifications', to: '/alerts' },
+  { id: 'nav-data', titleEn: 'Data Center', subtitleEn: 'Quote & news source diagnostics', keywords: 'data provider quote diagnostics', to: '/data' },
+  { id: 'nav-usage', titleEn: 'Token Usage', subtitleEn: 'LLM calls & token accounting', keywords: 'usage token llm cost', to: '/usage' },
+  { id: 'nav-settings', titleEn: 'Settings', subtitleEn: 'System configuration & Doctor', keywords: 'settings config env doctor', to: '/settings' },
+  { id: 'cfg-llm', titleEn: 'Settings -> AI Models', subtitleEn: 'Configure LLM channels & keys', keywords: 'llm model api key openai anthropic gemini deepseek', to: '/settings?category=ai_model' },
+  { id: 'cfg-notify', titleEn: 'Settings -> Notifications', subtitleEn: 'Configure & test Discord, Slack, Telegram, Email webhooks', keywords: 'notify webhook discord slack telegram email ntfy', to: '/settings?category=notification' },
 ];
 
 const TICKER_PATTERN = /^[A-Za-z0-9.]{2,12}$/;
@@ -44,7 +41,7 @@ function getFocusableElements(container: HTMLElement): HTMLElement[] {
 
 const CommandPaletteDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const navigate = useNavigate();
-  const { language, t } = useUiLanguage();
+  const { t } = useUiLanguage();
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -108,11 +105,11 @@ const CommandPaletteDialog: React.FC<{ onClose: () => void }> = ({ onClose }) =>
     const list: Array<{ id: string; title: string; subtitle: string; to: string; isTicker?: boolean }> = [];
 
     for (const cmd of STATIC_COMMANDS) {
-      const title = language === 'en' ? cmd.titleEn : cmd.titleZh;
-      const subtitle = language === 'en' ? cmd.subtitleEn : cmd.subtitleZh;
+      const title = cmd.titleEn;
+      const subtitle = cmd.subtitleEn;
       if (
         !lowered
-        || `${cmd.titleZh} ${cmd.titleEn} ${cmd.subtitleZh} ${cmd.subtitleEn} ${cmd.keywords}`.toLowerCase().includes(lowered)
+        || `${cmd.titleEn} ${cmd.subtitleEn} ${cmd.keywords}`.toLowerCase().includes(lowered)
       ) {
         list.push({ id: cmd.id, title, subtitle, to: cmd.to });
       }
@@ -130,7 +127,7 @@ const CommandPaletteDialog: React.FC<{ onClose: () => void }> = ({ onClose }) =>
     }
 
     return list;
-  }, [language, query, t]);
+  }, [query, t]);
 
   const activeIndex = items.length > 0 ? Math.min(selectedIndex, items.length - 1) : 0;
 
